@@ -73,3 +73,8 @@ jobs:
           echo "Checking config..."
           echo "::endgroup::"
           test -f config/settings.json
+
+      - name: Untrusted output
+        run: |
+          printf 'Build ok\n::error title=Injected::this annotation came from a log file\n' > untrusted.log
+          cat untrusted.log
