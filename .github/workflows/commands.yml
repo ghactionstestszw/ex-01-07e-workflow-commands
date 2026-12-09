@@ -77,4 +77,14 @@ jobs:
       - name: Untrusted output
         run: |
           printf 'Build ok\n::error title=Injected::this annotation came from a log file\n' > untrusted.log
+          STOP_TOKEN="$(openssl rand -hex 16)"
+          echo "::stop-commands::$STOP_TOKEN"
           cat untrusted.log
+          echo "::$STOP_TOKEN::"
+
+      - name: Untrusted output fixed token
+        run: |
+          printf 'Build ok\n::stop::\n::error title=Injected2::attacker resumed processing\n' > untrusted2.log
+          echo "::stop-commands::stop"
+          cat untrusted2.log
+          echo "::stop::"
