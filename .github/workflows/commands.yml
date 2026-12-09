@@ -66,3 +66,10 @@ jobs:
             echo "| Run attempt | $GITHUB_RUN_ATTEMPT |"
             echo "| Greeting | $GREETING |"
           } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Fail on purpose
+        run: |
+          echo "::group::Diagnostics"
+          echo "Checking config..."
+          echo "::endgroup::"
+          test -f config/settings.json
