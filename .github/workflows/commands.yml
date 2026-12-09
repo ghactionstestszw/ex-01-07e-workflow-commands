@@ -1,0 +1,68 @@
+name: workflow commands
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  commands:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Multiline output and env files
+        id: meta
+        run: |
+          EOF="EOF_$(openssl rand -hex 8)"
+          {
+            echo "files<<$EOF"
+            ls -1 src
+            echo "$EOF"
+          } >> "$GITHUB_OUTPUT"
+          echo "GREETING=hello from GITHUB_ENV" >> "$GITHUB_ENV"
+          mkdir -p "$RUNNER_TEMP/tools"
+          printf '#!/usr/bin/env bash\necho "hello-tool works"\n' > "$RUNNER_TEMP/tools/hello-tool"
+          chmod +x "$RUNNER_TEMP/tools/hello-tool"
+          echo "$RUNNER_TEMP/tools" >> "$GITHUB_PATH"
+          echo "Same step, GREETING='${GREETING:-<empty>}'"
+          command -v hello-tool || echo "Same step: hello-tool NOT on PATH yet"
+
+      - name: Read values in the next step
+        env:
+          FILES: ${{ steps.meta.outputs.files }}
+        run: |
+          echo "::group::Files from the multiline output"
+          echo "$FILES"
+          echo "::endgroup::"
+          echo "GREETING=$GREETING"
+          hello-tool
+
+      - name: Annotations
+        run: |
+          echo "::notice title=Info::Annotations demo started"
+          echo "::warning file=src/app.js,line=2,title=Legacy::legacy() is deprecated"
+          echo "::error file=src/app.js,line=3,title=Lint::Unexpected console statement"
+          echo "::debug::This line is visible only with debug logging"
+
+      - name: Masking
+        run: |
+          TOKEN=$(openssl rand -hex 12)
+          echo "Before mask: $TOKEN"
+          echo "::add-mask::$TOKEN"
+          echo "After mask: $TOKEN"
+
+      - name: Job summary
+        run: |
+          {
+            echo "## Workflow commands report"
+            echo ""
+            echo "| Item | Value |"
+            echo "|---|---|"
+            echo "| Runner OS | $RUNNER_OS |"
+            echo "| Run attempt | $GITHUB_RUN_ATTEMPT |"
+            echo "| Greeting | $GREETING |"
+          } >> "$GITHUB_STEP_SUMMARY"
